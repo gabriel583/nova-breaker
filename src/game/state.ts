@@ -119,18 +119,18 @@ export function computePlayerStats(state: GameState): ComputedPlayerStats {
   let moveSpeed = player.speed * (1 + thrustersLvl * PASSIVES.thrusters.perLevel);
   const magnetRadius = 4.2 * (1 + magnetCoilLvl * PASSIVES.magnet_coil.perLevel);
   const xpMult = 1 + magnetCoilLvl * 0.12;
-  const maxHp = 120 + aegisPlateLvl * PASSIVES.aegis_plate.perLevel;
-  const hpRegen = aegisPlateLvl * 1.4;
+  const maxHp = 100 + aegisPlateLvl * PASSIVES.aegis_plate.perLevel;
+  const hpRegen = aegisPlateLvl * 1.1;
   const dashCooldown = Math.max(
-    0.85,
-    player.dashMaxCooldown * Math.pow(0.88, thrustersLvl),
+    0.95,
+    player.dashMaxCooldown * Math.pow(0.89, thrustersLvl),
   );
 
   if (isOverdrive) {
-    moveSpeed *= 1.4;
-    cooldownMult /= 1.35;
+    moveSpeed *= 1.3;
+    cooldownMult /= 1.28;
     damageMult *= 1.15;
-    critChance = Math.min(0.95, critChance + 0.15);
+    critChance = Math.min(0.95, critChance + 0.12);
   }
 
   return {
@@ -160,13 +160,13 @@ export function createInitialState(bestScore?: number): GameState {
     vz: 0,
     facing: 0,
     radius: PLAYER_BASE_RADIUS,
-    hp: 120,
-    maxHp: 120,
+    hp: 100,
+    maxHp: 100,
     shieldFlash: 0,
     invulnTimer: 0,
     hurtTimer: 0,
     dashCooldown: 0,
-    dashMaxCooldown: 2.2,
+    dashMaxCooldown: 2.4,
     dashActiveTimer: 0,
     dashDirX: 0,
     dashDirZ: 1,
@@ -175,7 +175,7 @@ export function createInitialState(bestScore?: number): GameState {
     xpToNext: 10,
     overdrive: 0,
     overdriveActiveTimer: 0,
-    speed: 8.6,
+    speed: 8.0,
     weapons: [
       {
         id: 'pulse_bolts',

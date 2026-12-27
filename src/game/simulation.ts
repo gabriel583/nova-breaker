@@ -320,12 +320,12 @@ export class GameSimulation {
       duration: 2.8,
     });
 
-    // Instant opening pack so frame 1 is alive and exciting!
-    const openingCount = 7;
+    // Instant opening pack so frame 1 is alive and tense!
+    const openingCount = 12;
     for (let i = 0; i < openingCount; i++) {
       const a = (i / openingCount) * Math.PI * 2 + 0.35;
-      const dist = 10.5 + (i % 2) * 2.5;
-      this.spawnEnemyAt('crawler', Math.cos(a) * dist, Math.sin(a) * dist, false);
+      const dist = 9.5 + (i % 2) * 2.2;
+      this.spawnEnemyAt('crawler', Math.cos(a) * dist, Math.sin(a) * dist, i === 0);
     }
 
     // Immediate opening aura ring
@@ -668,8 +668,8 @@ export class GameSimulation {
   private triggerOverdriveNova(): void {
     const { player } = this.state;
     player.overdrive = 0;
-    player.overdriveActiveTimer = 4.5;
-    player.invulnTimer = Math.max(player.invulnTimer, 0.9);
+    player.overdriveActiveTimer = 3.6;
+    player.invulnTimer = Math.max(player.invulnTimer, 0.65);
     this.state.hitstopTimer = 0.065;
 
     this.events.onSfx?.('overdrive', 1);
@@ -894,8 +894,8 @@ export class GameSimulation {
       radius: arch.radius * (elite ? 1.28 : 1),
       hp: maxHp,
       maxHp,
-      speed: arch.speed * (elite ? 1.08 : 1),
-      damage: Math.round(arch.damage * (elite ? 1.3 : 1)),
+      speed: arch.speed * (elite ? 1.12 : 1),
+      damage: Math.round(arch.damage * (elite ? 1.35 : 1) * (1 + Math.min(0.85, this.state.stats.elapsed / 240))),
       xpValue: Math.round(arch.xpValue * (elite ? 3 : 1)),
       scoreValue: Math.round(arch.scoreValue * (elite ? 3.5 : 1)),
       elite,
@@ -903,7 +903,7 @@ export class GameSimulation {
       slowTimer: 0,
       knockVx: 0,
       knockVz: 0,
-      attackTimer: kind === 'sentinel' ? 1.8 + Math.random() * 1.6 : 2.5 + Math.random() * 1.5,
+      attackTimer: kind === 'sentinel' ? 1.2 + Math.random() * 1.1 : 1.7 + Math.random() * 1.1,
       telegraphTimer: 0,
       telegraphX: x,
       telegraphZ: z,
@@ -917,8 +917,8 @@ export class GameSimulation {
     const elapsed = this.state.stats.elapsed;
     const hpScale =
       kind === 'boss'
-        ? 1 + (this.state.stats.endless ? 0.5 : 0)
-        : 1 + (elapsed / 95) * 0.65 + Math.max(0, elapsed - 155) * 0.008;
+        ? 1 + (this.state.stats.endless ? 0.65 : 0)
+        : 1 + (elapsed / 72) * 0.95 + Math.max(0, elapsed - 140) * 0.012;
 
     const enemy = this.createEnemyEntity(kind, x, z, elite, hpScale);
     this.state.enemies.push(enemy);
@@ -1670,23 +1670,28 @@ export class GameSimulation {
       e.vz = (nz * moveR + nx * 0.72 * strafeDir) * e.speed * slowMult;
 
       e.attackTimer -= dt * slowMult;
-      if (e.attackTimer <= 0 && dist < 21) {
-        e.attackTimer = e.elite ? 2.1 : 2.9;
-        const speed = e.elite ? 10.5 : 8.5;
-        this.spawnProjectile({
-          owner: 'enemy',
-          kind: 'enemy_orb',
-          x: e.x,
-          y: 1.25,
-          z: e.z,
-          vx: nx * speed,
-          vz: nz * speed,
-          radius: 0.36,
-          damage: e.damage,
-          pierce: 1,
-          life: 3.1,
-          color: PALETTE.magenta,
-        });
+      if (e.attackTimer <= 0 && dist < 24) {
+        e.attackTimer = e.elite ? 1.45 : 2.05;
+        const speed = e.elite ? 12.8 : 10.6;
+        const baseAngle = Math.atan2(nz, nx);
+        const spreads = e.elite ? [-0.24, 0, 0.24] : [0];
+        for (const offset of spreads) {
+          const a = baseAngle + offset;
+          this.spawnProjectile({
+            owner: 'enemy',
+            kind: 'enemy_orb',
+            x: e.x,
+            y: 1.25,
+            z: e.z,
+            vx: Math.cos(a) * speed,
+            vz: Math.sin(a) * speed,
+            radius: 0.38,
+            damage: e.damage,
+            pierce: 1,
+            life: 3.1,
+            color: PALETTE.magenta,
+          });
+        }
       }
       return;
     }
@@ -1694,15 +1699,15 @@ export class GameSimulation {
     if (e.kind === 'hound') {
       if (e.dashTimer > 0) {
         e.dashTimer -= dt;
-        e.vx = Math.sin(e.facing) * e.speed * 2.35 * slowMult;
-        e.vz = Math.cos(e.facing) * e.speed * 2.35 * slowMult;
+        e.vx = Math.sin(e.facing) * e.speed * 2.65 * slowMult;
+        e.vz = Math.cos(e.facing) * e.speed * 2.65 * slowMult;
         return;
       }
       e.attackTimer -= dt * slowMult;
-      if (e.attackTimer <= 0 && dist < 10.5 && dist > 3) {
-        e.attackTimer = 3.2;
-        e.dashTimer = 0.34;
-        this.events.onHitParticles?.(e.x, 0.8, e.z, PALETTE.magenta, 5, 4);
+      if (e.attackTimer <= 0 && dist < 13 && dist > 2.8) {
+        e.attackTimer = e.elite ? 1.65 : 2.15;
+        e.dashTimer = 0.42;
+        this.events.onHitParticles?.(e.x, 0.8, e.z, PALETTE.magenta, 6, 4.5);
       }
     }
 
@@ -1779,12 +1784,12 @@ export class GameSimulation {
     // Spiral orb barrage (all phases, faster in phase 2 & 3)
     boss.attackTimer -= dt;
     if (boss.attackTimer <= 0) {
-      boss.attackTimer = boss.phase === 3 ? 1.55 : boss.phase === 2 ? 2.1 : 2.6;
-      const orbCount = boss.phase === 3 ? 14 : boss.phase === 2 ? 10 : 8;
-      this.bossSpiralAngle += 0.48;
+      boss.attackTimer = boss.phase === 3 ? 1.18 : boss.phase === 2 ? 1.62 : 2.05;
+      const orbCount = boss.phase === 3 ? 18 : boss.phase === 2 ? 12 : 10;
+      this.bossSpiralAngle += 0.52;
       for (let i = 0; i < orbCount; i++) {
         const a = this.bossSpiralAngle + (i / orbCount) * Math.PI * 2;
-        const speed = boss.phase === 3 ? 10.5 : 8.5;
+        const speed = boss.phase === 3 ? 12.6 : boss.phase === 2 ? 11.2 : 10.2;
         this.spawnProjectile({
           owner: 'enemy',
           kind: 'boss_orb',
@@ -1794,7 +1799,7 @@ export class GameSimulation {
           vx: Math.cos(a) * speed,
           vz: Math.sin(a) * speed,
           radius: 0.48,
-          damage: 20,
+          damage: boss.phase === 3 ? 28 : 24,
           pierce: 1,
           life: 4.0,
           color: boss.phase === 3 ? PALETTE.crimson : PALETTE.gold,
@@ -1805,14 +1810,14 @@ export class GameSimulation {
     // Periodic heavy slam meteor under boss or near player
     this.bossSlamTimer -= dt;
     if (this.bossSlamTimer <= 0) {
-      this.bossSlamTimer = boss.phase === 3 ? 4.4 : 6.0;
+      this.bossSlamTimer = boss.phase === 3 ? 3.6 : 4.8;
       this.spawnHazard({
         kind: 'boss_meteor',
         x: boss.x,
         z: boss.z,
-        radius: 6.4,
-        duration: 1.1,
-        damage: 28,
+        radius: 6.8,
+        duration: 0.95,
+        damage: 34,
         color: PALETTE.crimson,
       });
     }
@@ -1821,11 +1826,11 @@ export class GameSimulation {
     if (boss.phase >= 2) {
       this.bossMeteorTimer -= dt;
       if (this.bossMeteorTimer <= 0) {
-        this.bossMeteorTimer = boss.phase === 3 ? 3.2 : 4.4;
-        const count = boss.phase === 3 ? 3 : 2;
+        this.bossMeteorTimer = boss.phase === 3 ? 2.5 : 3.5;
+        const count = boss.phase === 3 ? 4 : 3;
         for (let i = 0; i < count; i++) {
-          const lead = i === 0 ? 0.55 : 0.0;
-          const scatter = i === 0 ? 0 : 4.2 + Math.random() * 2.8;
+          const lead = i === 0 ? 0.58 : 0.0;
+          const scatter = i === 0 ? 0 : 4.0 + Math.random() * 2.8;
           const sa = Math.random() * Math.PI * 2;
           const pos = this.clampToArena(
             player.x + player.vx * lead + Math.cos(sa) * scatter,
@@ -1836,21 +1841,21 @@ export class GameSimulation {
             kind: 'boss_meteor',
             x: pos.x,
             z: pos.z,
-            radius: 3.8,
-            duration: 1.25,
-            damage: 24,
+            radius: 4.0,
+            duration: 1.05,
+            damage: 28,
             color: PALETTE.crimson,
           });
         }
       }
 
       this.bossSummonTimer -= dt;
-      if (this.bossSummonTimer <= 0 && this.state.enemies.length < 72) {
-        this.bossSummonTimer = 9.5;
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
+      if (this.bossSummonTimer <= 0 && this.state.enemies.length < 88) {
+        this.bossSummonTimer = 7.5;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
           const pos = this.clampToArena(boss.x + Math.cos(a) * 5, boss.z + Math.sin(a) * 5, 1.8);
-          this.spawnEnemyAt('crawler', pos.x, pos.z, false);
+          this.spawnEnemyAt('crawler', pos.x, pos.z, i === 0);
         }
       }
     }
@@ -1859,11 +1864,11 @@ export class GameSimulation {
     if (boss.phase === 3) {
       this.bossChargeTimer -= dt;
       if (this.bossChargeTimer <= 0) {
-        this.bossChargeTimer = 5.6;
-        const endX = boss.x + nx * 17;
-        const endZ = boss.z + nz * 17;
+        this.bossChargeTimer = 4.2;
+        const endX = boss.x + nx * 19;
+        const endZ = boss.z + nz * 19;
         const clamped = this.clampToArena(endX, endZ, 2.5);
-        boss.telegraphTimer = 0.85;
+        boss.telegraphTimer = 0.72;
         boss.telegraphX = clamped.x;
         boss.telegraphZ = clamped.z;
         this.spawnHazard({
@@ -1967,7 +1972,7 @@ export class GameSimulation {
       return;
     }
 
-    this.addOverdrive(e.elite ? 5.8 : 2.5 + Math.min(1.5, this.state.stats.combo * 0.02));
+    this.addOverdrive(e.elite ? 3.2 : 1.0 + Math.min(0.6, this.state.stats.combo * 0.01));
 
     if (e.elite) {
       this.state.hitstopTimer = Math.max(this.state.hitstopTimer, 0.032);
@@ -1977,9 +1982,9 @@ export class GameSimulation {
       this.events.onHitParticles?.(e.x, 1.2, e.z, PALETTE.gold, 20, 9);
       this.spawnXpGem(e.x, e.z, e.xpValue);
 
-      if (Math.random() < 0.46 && this.state.chests.length < MAX_ACTIVE_CHESTS) {
+      if (Math.random() < 0.42 && this.state.chests.length < MAX_ACTIVE_CHESTS) {
         this.spawnChest(e.x, e.z, false);
-      } else if (Math.random() < 0.35) {
+      } else if (Math.random() < 0.25) {
         this.spawnPickup(e.x, e.z, Math.random() < 0.5 ? 'magnet' : 'heal');
       }
       return;
@@ -1993,8 +1998,8 @@ export class GameSimulation {
     this.spawnXpGem(e.x, e.z, e.xpValue);
 
     // Small chance for golems/sentinels to drop heal or magnet orbs
-    if ((e.kind === 'golem' || e.kind === 'sentinel') && Math.random() < 0.04) {
-      this.spawnPickup(e.x, e.z, Math.random() < 0.55 ? 'heal' : 'magnet');
+    if ((e.kind === 'golem' || e.kind === 'sentinel') && Math.random() < 0.025) {
+      this.spawnPickup(e.x, e.z, Math.random() < 0.5 ? 'heal' : 'magnet');
     }
   }
 
@@ -2003,7 +2008,7 @@ export class GameSimulation {
     if (player.invulnTimer > 0 || this.state.phase !== 'playing') return;
 
     player.hp = Math.max(0, player.hp - amount);
-    player.invulnTimer = 0.72;
+    player.invulnTimer = 0.45;
     player.hurtTimer = 0.35;
     player.shieldFlash = 1.0;
 
